@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#17231d">
+  <link rel="icon" href="data:,">
+  <title>TerraPro — Obra de Bolso</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #17231d;
+      --panel: #22322a;
+      --panel-light: #2c4035;
+      --lime: #c7f36b;
+      --cream: #f4efd9;
+      --muted: #a7b7a8;
+      --orange: #ffad55;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 20%, #344b39 0, var(--bg) 70%);
+      color: var(--cream);
+      font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .game {
+      width: min(100%, 510px);
+      display: grid;
+      gap: 11px;
+    }
+    .topline, .brand, .wallet, .mission-head, .stats, .controls, .control-group {
+      display: flex;
+      align-items: center;
+    }
+    .topline { justify-content: space-between; padding: 0 3px; }
+    .brand { gap: 9px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+      color: #1b2a1d; background: var(--lime); font-size: 23px; transform: rotate(-5deg);
+      box-shadow: 0 4px 0 #87ad45;
+    }
+    h1 { margin: 0; font-size: 19px; letter-spacing: -.5px; line-height: 1; }
+    .subtitle { margin-top: 4px; color: var(--muted); font-size: 10px; letter-spacing: 1.7px; font-weight: 800; }
+    .wallet { gap: 6px; border: 1px solid #52654b; background: #243329; padding: 8px 12px; border-radius: 14px; font-weight: 900; }
+    .coin { color: var(--lime); font-size: 16px; }
+    .mission {
+      background: linear-gradient(115deg, #293b30, #24342c);
+      border: 1px solid #455b47; border-radius: 17px; padding: 12px 14px 11px;
+      box-shadow: 0 7px 20px #0d171088;
+    }
+    .mission-head { justify-content: space-between; gap: 8px; }
+    .mission-name { font-size: 14px; font-weight: 900; }
+    .badge { font-size: 10px; font-weight: 900; letter-spacing: .7px; color: #233321; background: var(--lime); padding: 5px 8px; border-radius: 7px; }
+    .mission-copy { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .progress-row { display: flex; align-items: center; gap: 9px; margin-top: 10px; }
+    .progress { flex: 1; height: 8px; overflow: hidden; border-radius: 10px; background: #142019; }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--lime); transition: width .18s ease; }
+    .progress-label { min-width: 47px; text-align: right; font-size: 11px; font-weight: 900; color: var(--lime); }
+    .scene {
+      position: relative; overflow: hidden; border-radius: 20px; border: 2px solid #66764f;
+      background: #7a633b; box-shadow: 0 9px 0 #101a14, 0 16px 30px #0b120e99;
+    }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 800 / 560; }
+    .scene-tag {
+      position: absolute; top: 10px; left: 10px; pointer-events: none;
+      color: #f9f2da; background: #17231dcc; border: 1px solid #ffffff22;
+      border-radius: 9px; padding: 6px 9px; font-size: 10px; font-weight: 800; letter-spacing: .6px;
+    }
+    .stats { justify-content: space-between; gap: 8px; }
+    .stat {
+      flex: 1; min-width: 0; padding: 9px 10px; background: #223129dd; border: 1px solid #3a4d3f;
+      border-radius: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .stat-icon { font-size: 17px; }
+    .stat-label { color: var(--muted); font-size: 9px; letter-spacing: .6px; font-weight: 800; }
+    .stat-value { margin-top: 2px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+    .controls { justify-content: space-between; gap: 12px; }
+    .dpad {
+      width: 144px; height: 111px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+      gap: 4px;
+    }
+    button {
+      border: 0; color: var(--cream); font: inherit; cursor: pointer; touch-action: none;
+    }
+    .dir {
+      border: 1px solid #52654b; background: linear-gradient(#34483a, #28392f); border-radius: 11px;
+      box-shadow: 0 3px 0 #142019; font-size: 18px; font-weight: 900;
+    }
+    .dir:active, .dir.pressed { transform: translateY(2px); box-shadow: 0 1px 0 #142019; background: #415842; }
+    [data-dir="up"] { grid-area: 1 / 2; }
+    [data-dir="left"] { grid-area: 2 / 1; }
+    [data-dir="right"] { grid-area: 2 / 3; }
+    [data-dir="down"] { grid-area: 3 / 2; }
+    .dig {
+      flex: 1; min-height: 74px; border-radius: 18px; color: #1b291b;
+      background: linear-gradient(150deg, #d9ff87, #aadb55); box-shadow: 0 5px 0 #71923d, 0 8px 18px #101b1377;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px;
+      font-weight: 1000; font-size: 16px; letter-spacing: .5px;
+    }
+    .dig span { font-size: 24px; line-height: 1; }
+    .dig small { font-size: 9px; opacity: .72; letter-spacing: 1px; }
+    .dig:active, .dig.pressed { transform: translateY(3px); box-shadow: 0 2px 0 #71923d; }
+    .hint { text-align: center; color: #a9b9a8; font-size: 10px; margin-top: -3px; }
+    .next-job {
+      display: none; width: 100%; padding: 12px; border-radius: 12px; color: #20301e;
+      background: var(--lime); font-weight: 1000; box-shadow: 0 4px 0 #789a42;
+    }
+    .next-job.show { display: block; }
+    @media (max-height: 760px) and (min-width: 500px) {
+      body { padding: 8px; }
+      .game { gap: 7px; width: min(100%, 460px); }
+      .mission { padding: 9px 12px; }
+      .dpad { height: 88px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game" aria-label="Jogo TerraPro">
+    <header class="topline">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">⛏</div>
+        <div><h1>TERRAPRO</h1><div class="subtitle">OBRA DE BOLSO</div></div>
+      </div>
+      <div class="wallet" aria-label="Saldo"><span class="coin">●</span><span id="coins">120</span></div>
+    </header>
+
+    <section class="mission" aria-live="polite">
+      <div class="mission-head">
+        <div class="mission-name" id="missionName">01 · Fundação da cabana</div>
+        <div class="badge" id="reward">PRÊMIO +80</div>
+      </div>
+      <div class="mission-copy" id="missionCopy">Abra a vala marcada. Cuidado com a tubulação!</div>
+      <div class="progress-row">
+        <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel">0 / 18</div>
+      </div>
+    </section>
+
+    <section class="scene" aria-label="Área de escavação">
+      <canvas id="world" width="800" height="560"></canvas>
+      <div class="scene-tag">CANTEIRO 01 <span aria-hidden="true"> · </span> DIA ENSOLARADO</div>
+    </section>
+
+    <section class="stats" aria-label="Status da obra">
+      <div class="stat"><span class="stat-icon">🧺</span><div><div class="stat-label">TERRA</div><div class="stat-value" id="soil">0 / 18 m³</div></div></div>
+      <div class="stat"><span class="stat-icon">⚡</span><div><div class="stat-label">ENERGIA</div><div class="stat-value" id="energy">100%</div></div></div>
+      <div class="stat"><span class="stat-icon">🚜</span><div><div class="stat-label">MÁQUINA</div><div class="stat-value">Mini escavadeira</div></div></div>
+    </section>
+
+    <section class="controls" aria-label="Controles do jogo">
+      <div class="dpad">
+        <button class="dir" data-dir="up" aria-label="Mover para cima">▲</button>
+        <button class="dir" data-dir="left" aria-label="Mover para esquerda">◀</button>
+        <button class="dir" data-dir="right" aria-label="Mover para direita">▶</button>
+        <button class="dir" data-dir="down" aria-label="Mover para baixo">▼</button>
+      </div>
+      <button class="dig" id="digButton" aria-label="Segure para escavar"><span>⛏</span>ESCAVAR<small>SEGURE</small></button>
+    </section>
+    <div class="hint">Mova-se com as setas ou WASD · Escave os quadrados verdes</div>
+    <button class="next-job" id="nextJob">CONTRATO CONCLUÍDO! · PRÓXIMA OBRA →</button>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.querySelector("#world");
+      const ctx = canvas.getContext("2d");
+      const cols = 20, rows = 14, cell = 36, ox = 40, oy = 28;
+      const player = { x: 3, y: 7, step: 0 };
+      const keys = new Set();
+      const jobs = [
+        { name: "Fundação da cabana", count: 18, reward: 80, x: 11, y: 5, w: 6, h: 3 },
+        { name: "Canteiro elevado", count: 20, reward: 110, x: 4, y: 3, w: 5, h: 4 },
+        { name: "Drenagem do jardim", count: 24, reward: 145, x: 12, y: 8, w: 6, h: 4 },
+        { name: "Piscina dos sonhos", count: 30, reward: 200, x: 5, y: 5, w: 6, h: 5 }
+      ];
+      let jobIndex = 0, dug = new Set(), coins = 120, energy = 100, digHeld = false, digProgress = 0;
+      let lastTime = performance.now(), moveTimer = 0, completed = false;
+      const job = () => jobs[jobIndex % jobs.length];
+      const key = (x, y) => `${x},${y}`;
+      const isTarget = (x, y) => x >= job().x && x < job().x + job().w && y >= job().y && y < job().y + job().h;
+      const isDug = (x, y) => dug.has(key(x, y));
+
+      function updateHud() {
+        const amount = dug.size;
+        document.querySelector("#missionName").textContent = `${String(jobIndex + 1).padStart(2, "0")} · ${job().name}`;
+        document.querySelector("#reward").textContent = `PRÊMIO +${job().reward}`;
+        document.querySelector("#missionCopy").textContent = completed
+          ? "Mandou bem! Seu próximo contrato já está esperando."
+          : "Abra a vala marcada. Cuidado com a tubulação!";
+        document.querySelector("#progressFill").style.width = `${Math.min(100, amount / job().count * 100)}%`;
+        document.querySelector("#progressLabel").textContent = `${amount} / ${job().count}`;
+        document.querySelector("#soil").textContent = `${amount} / ${job().count} m³`;
+        document.querySelector("#energy").textContent = `${Math.max(0, Math.round(energy))}%`;
+        document.querySelector("#coins").textContent = coins;
+        document.querySelector("#nextJob").classList.toggle("show", completed);
+      }
+
+      function roundedRect(x, y, w, h, r, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#987747";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const px = ox + x * cell, py = oy + y * cell;
+            const seed = (x * 17 + y * 31) % 5;
+            ctx.fillStyle = (x + y) % 2 ? "#a9854b" : "#ae8b50";
+            ctx.fillRect(px, py, cell, cell);
+            ctx.fillStyle = seed < 2 ? "#c29c5d" : "#987546";
+            ctx.globalAlpha = .42;
+            ctx.fillRect(px + 5 + seed * 3, py + 8 + (seed * 7) % 15, 3, 3);
+            ctx.globalAlpha = 1;
+            if (isTarget(x, y) && !isDug(x, y)) {
+              ctx.fillStyle = "#b1da62";
+              ctx.globalAlpha = .35 + Math.sin(performance.now() / 400 + x) * .06;
+              ctx.fillRect(px + 2, py + 2, cell - 4, cell - 4);
+              ctx.globalAlpha = 1;
+              ctx.strokeStyle = "#dbff83";
+              ctx.lineWidth = 2;
+              ctx.setLineDash([5, 4]);
+              ctx.strokeRect(px + 3, py + 3, cell - 6, cell - 6);
+              ctx.setLineDash([]);
+            }
+            if (isDug(x, y)) {
+              ctx.fillStyle = "#4e3929";
+              ctx.fillRect(px + 2, py + 2, cell - 4, cell - 4);
+              ctx.fillStyle = "#60452d";
+              ctx.fillRect(px + 5, py + 5, cell - 10, cell - 11);
+              ctx.fillStyle = "#3e3025";
+              ctx.fillRect(px + 7, py + 8, cell - 14, 4);
+            }
+            ctx.strokeStyle = "#59492f44";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px, py, cell, cell);
+          }
+        }
+        drawPipe();
+        drawPlayer();
+        if (digHeld && !completed && isTarget(player.x, player.y) && !isDug(player.x, player.y)) {
+          const px = ox + player.x * cell, py = oy + player.y * cell;
+          ctx.strokeStyle = "#efffa3";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(px + cell / 2, py + cell / 2, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, digProgress / 620));
+          ctx.stroke();
+        }
+        requestAnimationFrame(draw);
+      }
+
+      function drawPipe() {
+        const x = ox + 9 * cell + 7;
+        ctx.fillStyle = "#e5a14c";
+        ctx.fillRect(x, oy + 3 * cell + 4, 22, 7 * cell - 8);
+        for (let i = 0; i < 7; i++) {
+          ctx.fillStyle = i % 2 ? "#f3c268" : "#8d5931";
+          ctx.fillRect(x, oy + (3 + i) * cell + 3, 22, 5);
+        }
+        ctx.fillStyle = "#fff0b2";
+        ctx.font = "bold 13px system-ui";
+        ctx.fillText("TUBO", x - 4, oy + 3 * cell - 7);
+      }
+
+      function drawPlayer() {
+        const px = ox + player.x * cell + cell / 2;
+        const py = oy + player.y * cell + cell / 2;
+        ctx.fillStyle = "#3d3020";
+        ctx.beginPath(); ctx.ellipse(px, py + 10, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+        roundedRect(px - 10, py - 8, 20, 19, 5, "#346b4a");
+        ctx.fillStyle = "#f4c184";
+        ctx.beginPath(); ctx.arc(px, py - 12, 8, 0, Math.PI * 2); ctx.fill();
+        roundedRect(px - 11, py - 20, 22, 7, 3, "#e6a638");
+        ctx.fillStyle = "#ffdf88";
+        ctx.fillRect(px - 8, py - 13, 16, 2);
+        ctx.fillStyle = "#25271d";
+        ctx.fillRect(px - 3, py - 14, 2, 2);
+        ctx.fillRect(px + 3, py - 14, 2, 2);
+      }
+
+      function step(dx, dy) {
+        const nx = player.x + dx, ny = player.y + dy;
+        if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) return;
+        player.x = nx; player.y = ny; player.step++;
+      }
+
+      function moveFromInput(delta) {
+        const dx = (keys.has("ArrowRight") || keys.has("d") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("a") ? 1 : 0);
+        const dy = (keys.has("ArrowDown") || keys.has("s") ? 1 : 0) - (keys.has("ArrowUp") || keys.has("w") ? 1 : 0);
+        if (!dx && !dy) { moveTimer = 0; return; }
+        moveTimer -= delta;
+        if (moveTimer <= 0) { step(dx, dy); moveTimer = 135; }
+      }
+
+      function tick(now) {
+        const delta = Math.min(50, now - lastTime);
+        lastTime = now;
+        moveFromInput(delta);
+        if (digHeld && !completed && energy > 0 && isTarget(player.x, player.y) && !isDug(player.x, player.y)) {
+          digProgress += delta;
+          energy = Math.max(0, energy - delta * .012);
+          if (digProgress >= 620) {
+            dug.add(key(player.x, player.y));
+            coins += 3;
+            energy = Math.min(100, energy + 8);
+            digProgress = 0;
+            if (dug.size >= job().count) {
+              completed = true;
+              coins += job().reward;
+            }
+            updateHud();
+          }
+        } else digProgress = 0;
+        requestAnimationFrame(tick);
+      }
+
+      document.querySelectorAll(".dir").forEach(button => {
+        const dir = button.dataset.dir;
+        const vector = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+        button.addEventListener("pointerdown", event => {
+          event.preventDefault();
+          step(...vector);
+          button.classList.add("pressed");
+          button.repeatTimer = setInterval(() => step(...vector), 150);
+        });
+        const clear = () => {
+          clearInterval(button.repeatTimer);
+          button.repeatTimer = null;
+          button.classList.remove("pressed");
+        };
+        button.addEventListener("pointerup", clear);
+        button.addEventListener("pointercancel", clear);
+        button.addEventListener("pointerleave", clear);
+      });
+
+      const digButton = document.querySelector("#digButton");
+      const startDig = event => { event.preventDefault(); digHeld = true; digButton.classList.add("pressed"); };
+      const stopDig = () => { digHeld = false; digButton.classList.remove("pressed"); };
+      digButton.addEventListener("pointerdown", startDig);
+      digButton.addEventListener("pointerup", stopDig);
+      digButton.addEventListener("pointercancel", stopDig);
+      digButton.addEventListener("pointerleave", stopDig);
+      window.addEventListener("keydown", event => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+        if (event.key === " " || event.key === "Enter") digHeld = true;
+        keys.add(event.key.length === 1 ? event.key.toLowerCase() : event.key);
+      });
+      window.addEventListener("keyup", event => {
+        if (event.key === " " || event.key === "Enter") digHeld = false;
+        keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key);
+      });
+      window.addEventListener("blur", () => { keys.clear(); digHeld = false; });
+
+      document.querySelector("#nextJob").addEventListener("click", () => {
+        jobIndex++;
+        dug = new Set();
+        player.x = 3; player.y = 7;
+        energy = Math.min(100, energy + 25);
+        completed = false;
+        updateHud();
+      });
+
+      updateHud();
+      requestAnimationFrame(draw);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
